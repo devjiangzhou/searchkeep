@@ -17,6 +17,30 @@ describe('cloudflare', () => {
       broadPolicyReasons([{ id: 'p', decision: 'bypass', include: [{ email: { email: 'a@b.c' } }] }], PUBLIC_EMAIL_DOMAINS)[0],
     ).toMatch(/Bypass/);
     expect(broadPolicyReasons([], PUBLIC_EMAIL_DOMAINS)[0]).toMatch(/No Allow policy/);
+    expect(
+      broadPolicyReasons(
+        [
+          { id: 'p1', decision: 'allow', include: [{ email: { email: 'me@acme.com' } }] },
+          { id: 'p2', decision: 'non_identity', include: [{ service_token: { token_id: 'tok-123' } }] },
+        ],
+        PUBLIC_EMAIL_DOMAINS,
+      ),
+    ).toEqual([]);
+    expect(
+      broadPolicyReasons(
+        [
+          { id: 'p1', decision: 'allow', include: [{ email: { email: 'me@acme.com' } }] },
+          { id: 'p2', decision: 'non_identity', include: [{ any_valid_service_token: {} }] },
+        ],
+        PUBLIC_EMAIL_DOMAINS,
+      )[0],
+    ).toMatch(/Service Auth/);
+    expect(
+      broadPolicyReasons(
+        [{ id: 'p2', decision: 'non_identity', include: [{ service_token: { token_id: 'tok-123' } }] }],
+        PUBLIC_EMAIL_DOMAINS,
+      )[0],
+    ).toMatch(/No Allow policy/);
   });
 
   it('reads Managed OAuth state', () => {

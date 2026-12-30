@@ -382,7 +382,17 @@ export function broadPolicyReasons(policies: AccessPolicy[], publicDomains: stri
       continue;
     }
     if (p.decision === 'non_identity') {
-      reasons.push(`Policy ${name} is a Service Auth (non-identity) policy; use Allow with your email.`);
+      const inc = p.include ?? [];
+      const specificTokensOnly =
+        inc.length > 0 &&
+        inc.every((rule) => {
+          const keys = Object.keys(rule);
+          const id = rule.service_token?.token_id;
+          return keys.length === 1 && keys[0] === 'service_token' && typeof id === 'string' && id.trim().length > 0;
+        });
+      if (!specificTokensOnly) {
+        reasons.push(`Policy ${name} is a Service Auth (non-identity) policy; use Allow with your email.`);
+      }
       continue;
     }
     for (const rule of p.include ?? []) {
@@ -397,6 +407,9 @@ export function broadPolicyReasons(policies: AccessPolicy[], publicDomains: stri
       if ('any_valid_service_token' in rule) reasons.push(`Policy ${name} allows any service token.`);
     }
     if ((p.include ?? []).length === 0) reasons.push(`Policy ${name} has no include rules.`);
+  }
+  if (active.length > 0 && !policies.some((p) => p.decision === 'allow')) {
+    reasons.push('No Allow policy is attached to the application.');
   }
   return [...new Set(reasons)];
 }
